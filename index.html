@@ -854,6 +854,7 @@ html[data-wide] .cartcol{
     </div>
     <div class="syncrow" id="syncRow">
       <span class="syncbadge" id="syncBadge" role="status" aria-live="polite" data-state="idle">내장 단가DB · 2,940개 · 2026-12-21 기준</span>
+      <button type="button" class="syncbtn" id="syncBtn">시트 새로고침</button>
     </div>
   </div>
   <div class="catchips-wrap" id="catChipsWrap" hidden>
@@ -3274,6 +3275,114 @@ if('IntersectionObserver' in window){
   io.observe(moreWrapEl);
 }
 
+
+/* ================== live sheet sync (google sheet1 gviz JSONP) ================= */
+var SHEET_ID = '1xuxB-j1I7r3NMxDswxgFnk2FeR2aQ9iXdCgkhie3I0w';
+var SHEET_ROWS_KEY = 'ullim.sheet_rows_v1';
+var sheetBusy = false;
+var sheetLastOk = 0;
+var sheetReq = 0;
+
+function sheetCell(c){ return (c && c.v != null) ? c.v : ''; }
+function sheetNum(c){
+  if(!c || c.v == null || c.v === '') return null;
+  var v = (typeof c.v === 'number') ? c.v : parseFloat(String(c.f != null ? c.f : c.v).replace(/[^0-9.\-]/g, ''));
+  return isFinite(v) ? v : null;
+}
+function sheetBadge(state, text){
+  if(!syncBadgeEl) return;
+  syncBadgeEl.setAttribute('data-state', state);
+  syncBadgeEl.textContent = text;
+}
+function sheetStamp(){
+  var d = new Date();
+  return pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+}
+function applySheetRows(rows){
+  if(!rows || rows.length < 100) throw new Error('too few rows');
+  buildDataset(rows);
+  buildFilters();
+  buildCatList();
+  syncBrandSub();
+  syncCatUI();
+  syncMakerUI();
+  applyFilters(false);
+  renderCart();
+  updateChrome();
+}
+function loadSheetFromCache(){
+  try{
+    var raw = localStorage.getItem(SHEET_ROWS_KEY);
+    if(!raw) return;
+    var o = JSON.parse(raw);
+    if(o && o.rows && o.rows.length > 100){
+      applySheetRows(o.rows);
+      sheetLastOk = o.at || 0;
+      sheetBadge('live', '시트 단가DB · ' + fmt(ITEMS.length) + '개 · ' + (o.hm || '') + ' 갱신');
+    }
+  }catch(e){}
+}
+function loadSheet(manual){
+  if(sheetBusy) return;
+  sheetBusy = true;
+  var btn = document.getElementById('syncBtn');
+  if(btn){ btn.disabled = true; btn.textContent = '불러오는 중…'; }
+  sheetBadge('loading', '시트 단가DB 불러오는 중…');
+  var cbName = '__ullimSheetCb' + (++sheetReq);
+  var script = document.createElement('script');
+  var finished = false;
+  var timer = setTimeout(function(){ if(!finished){ finished = true; cleanup(); failSheet(); } }, 15000);
+  function cleanup(){
+    clearTimeout(timer);
+    try{ delete window[cbName]; }catch(e){ window[cbName] = undefined; }
+    if(script.parentNode) script.parentNode.removeChild(script);
+    sheetBusy = false;
+    if(btn){ btn.disabled = false; btn.textContent = '시트 새로고침'; }
+  }
+  function failSheet(){
+    sheetBadge('offline', '시트 연결 안 됨 · 내장 데이터(' + fmt(ITEMS.length) + '개) 사용'.replace('내장 데이터', '내장 데이터'));
+  }
+  window[cbName] = function(resp){
+    if(finished) return;
+    finished = true;
+    try{
+      if(!resp || !resp.table || !resp.table.rows) throw new Error('bad response');
+      var rows = [];
+      var rr = resp.table.rows;
+      for(var i = 0; i < rr.length; i++){
+        var c = rr[i].c || [];
+        var code = String(sheetCell(c[0])).trim();
+        if(!code || code === '품목코드') continue;
+        rows.push([
+          code,
+          String(sheetCell(c[1])).trim(),
+          String(sheetCell(c[2])).trim(),
+          String(sheetCell(c[3])).trim(),
+          String(sheetCell(c[4])).trim(),
+          String(sheetCell(c[5])).trim(),
+          sheetNum(c[6]),
+          String(sheetCell(c[7])).trim(),
+          String(sheetCell(c[8])).trim(),
+          sheetNum(c[9])
+        ]);
+      }
+      applySheetRows(rows);
+      sheetLastOk = Date.now();
+      var hm = sheetStamp();
+      try{ localStorage.setItem(SHEET_ROWS_KEY, JSON.stringify({ at: sheetLastOk, hm: hm, rows: rows })); }catch(e){}
+      sheetBadge('live', '시트 실시간 연동 · ' + fmt(ITEMS.length) + '개 · ' + hm + ' 갱신');
+    }catch(e){
+      failSheet();
+    }
+    cleanup();
+  };
+  var url = 'https://docs.google.com/spreadsheets/d/' + SHEET_ID + '/gviz/tq?tqx=out:json;responseHandler=' + cbName +
+            '&headers=1&sheet=' + encodeURIComponent('시트1');
+  script.src = url;
+  script.onerror = function(){ if(!finished){ finished = true; cleanup(); failSheet(); } };
+  document.head.appendChild(script);
+}
+
 /* ================= init ================= */
 buildFilters();
 buildCatList();
@@ -3288,6 +3397,14 @@ syncBrandSub();
 applyFilters(false);
 setHeadH();
 updateSyncUI();
+
+loadSheetFromCache();
+var syncBtnEl = document.getElementById('syncBtn');
+if(syncBtnEl) syncBtnEl.addEventListener('click', function(){ loadSheet(true); });
+loadSheet(false);
+window.addEventListener('focus', function(){
+  if(!sheetBusy && (Date.now() - sheetLastOk > 300000)) loadSheet(false);
+});
 
 })();
 </script>
