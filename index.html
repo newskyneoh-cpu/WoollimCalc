@@ -95,6 +95,17 @@ svg.glyph{ width:20px; height:20px; flex:none; display:block; }
   border-radius:999px;
   padding:4px;
 }
+.tabrow{ display:flex; align-items:center; gap:8px; }
+.tabrow .tabs{ flex:1; min-width:0; }
+.setbtn{
+  flex:none; width:44px; height:44px; border-radius:999px;
+  display:inline-flex; align-items:center; justify-content:center;
+  background:var(--card); color:var(--text);
+  transition:transform 120ms ease-out;
+}
+.setbtn:active{ transform:scale(.97); }
+.set-body{ padding:10px 16px 14px; display:flex; flex-direction:column; gap:8px; }
+.set-body .vatrow{ margin-top:0; }
 .tab{
   flex:1; min-height:44px; border-radius:999px;
   font-size:14px; font-weight:600; color:var(--quiet);
@@ -289,6 +300,7 @@ body[data-tab="cart"] .bottombar{ display:none; }
 html[data-wide] body[data-tab="cart"] .catchips-wrap{ display:block; }
 
 html[data-wide] .tabs{ display:none !important; }
+html[data-wide] .tabrow{ order:9; }
 html[data-wide] .bottombar{ display:none !important; }
 html[data-wide] .listcol{ display:block !important; }
 html[data-wide] .cartcol{ display:block !important; }
@@ -831,6 +843,7 @@ html[data-wide] .cartcol{
   <symbol id="glyph-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="glyph-chevron-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="glyph-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="glyph-gear" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.08a2 2 0 0 1 1 1.73v.5a2 2 0 0 1-1 1.73l-.15.08a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.73v-.5a2 2 0 0 1 1-1.73l.15-.08a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
 </svg>
 
 <header class="head" id="head">
@@ -839,9 +852,12 @@ html[data-wide] .cartcol{
       <span class="brand-name">울림Calc</span>
       <span class="brand-sub" id="brandSub">단가DB 2,940품목</span>
     </div>
-    <div class="tabs" role="tablist" aria-label="화면 전환">
-      <button type="button" class="tab active" role="tab" id="tabList" aria-selected="true">품목 검색</button>
-      <button type="button" class="tab" role="tab" id="tabCart" aria-selected="false">견적서</button>
+    <div class="tabrow">
+      <div class="tabs" role="tablist" aria-label="화면 전환">
+        <button type="button" class="tab active" role="tab" id="tabList" aria-selected="true">품목 검색</button>
+        <button type="button" class="tab" role="tab" id="tabCart" aria-selected="false">견적서</button>
+      </div>
+      <button type="button" class="setbtn" id="setOpen" aria-label="설정" aria-haspopup="dialog" aria-controls="setPanel" aria-expanded="false"><svg class="glyph" aria-hidden="true"><use href="#glyph-gear"></use></svg></button>
     </div>
     <div class="searchrow">
       <div class="searchbox">
@@ -864,7 +880,6 @@ html[data-wide] .cartcol{
     <div class="syncrow" id="syncRow">
       <span class="syncbadge" id="syncBadge" role="status" aria-live="polite" data-state="idle">내장 단가DB · 2,940개 · 2026-12-21 기준</span>
       <button type="button" class="syncbtn" id="syncBtn">시트 새로고침</button>
-      <button type="button" class="syncbtn" id="costToggle" aria-pressed="true">매입가 숨기기</button>
     </div>
   </div>
   <div class="catchips-wrap" id="catChipsWrap" hidden>
@@ -908,6 +923,20 @@ html[data-wide] .cartcol{
   <div class="catph-foot">
     <button type="button" class="btn secondary sm" id="makerClear">전체 해제</button>
     <button type="button" class="btn key sm" id="makerDone">완료</button>
+  </div>
+</section>
+
+<div class="catbackdrop" id="setBackdrop" hidden></div>
+<section class="catpanel setpanel" id="setPanel" role="dialog" aria-modal="true" aria-labelledby="setPanelTitle" hidden>
+  <div class="catph-head">
+    <span class="catph-title" id="setPanelTitle">설정</span>
+    <button type="button" class="iconbtn" id="setClose" aria-label="설정 닫기"><svg class="glyph" aria-hidden="true"><use href="#glyph-x"></use></svg></button>
+  </div>
+  <div class="set-body">
+    <button type="button" class="vatrow" id="costToggle" role="switch" aria-checked="true" aria-label="매입가 표시">
+      <span class="vattext"><span>매입가 표시</span><small id="costToggleState">매입가와 예상 마진을 보여요</small></span>
+      <span class="switch" aria-hidden="true"><span class="knob"></span></span>
+    </button>
   </div>
 </section>
 
@@ -3169,6 +3198,7 @@ document.addEventListener('keydown', function(e){
     if(makerOpen) setMakerPanel(false);
     if(catOpen) setCatPanel(false);
     if(savedOpen) setSavedPanel(false);
+    if(setOpen) setSetPanel(false);
   }
 });
 
@@ -3412,16 +3442,35 @@ loadSheetFromCache();
 var syncBtnEl = document.getElementById('syncBtn');
 if(syncBtnEl) syncBtnEl.addEventListener('click', function(){ loadSheet(true); });
 
+/* ================= 설정 ================= */
+var setOpen = false;
+var setPanelEl = document.getElementById('setPanel');
+var setBackdropEl = document.getElementById('setBackdrop');
+var setOpenBtnEl = document.getElementById('setOpen');
+function setSetPanel(open){
+  setOpen = !!open;
+  if(setOpen){
+    if(catOpen) setCatPanel(false);
+    if(makerOpen) setMakerPanel(false);
+    if(savedOpen) setSavedPanel(false);
+  }
+  setPanelEl.hidden = !setOpen;
+  setBackdropEl.hidden = !setOpen;
+  if(setOpenBtnEl) setOpenBtnEl.setAttribute('aria-expanded', setOpen ? 'true' : 'false');
+}
+if(setOpenBtnEl) setOpenBtnEl.addEventListener('click', function(){ setSetPanel(!setOpen); });
+document.getElementById('setClose').addEventListener('click', function(){ setSetPanel(false); });
+setBackdropEl.addEventListener('click', function(){ setSetPanel(false); });
+
 /* ================= 매입가 보기/숨기기 ================= */
 var COST_KEY = 'ullim.hide_cost';
 var costToggleEl = document.getElementById('costToggle');
+var costToggleStateEl = document.getElementById('costToggleState');
 function applyCostVis(hidden){
   var root = document.documentElement;
   if(hidden) root.setAttribute('data-hidecost', ''); else root.removeAttribute('data-hidecost');
-  if(costToggleEl){
-    costToggleEl.textContent = hidden ? '매입가 보기' : '매입가 숨기기';
-    costToggleEl.setAttribute('aria-pressed', hidden ? 'false' : 'true');
-  }
+  if(costToggleEl) costToggleEl.setAttribute('aria-checked', hidden ? 'false' : 'true');
+  if(costToggleStateEl) costToggleStateEl.textContent = hidden ? '지금은 매입가와 마진을 숨겨요' : '매입가와 예상 마진을 보여요';
 }
 var costHidden = false;
 try{ costHidden = localStorage.getItem(COST_KEY) === '1'; }catch(e){}
