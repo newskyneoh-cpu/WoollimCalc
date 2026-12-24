@@ -164,6 +164,10 @@ svg.glyph{ width:20px; height:20px; flex:none; display:block; }
 }
 .syncbtn:active{ transform:scale(.97); }
 .syncbtn[disabled]{ opacity:.55; }
+html[data-hidecost] .icost,
+html[data-hidecost] .lmargin,
+html[data-hidecost] .costcell,
+html[data-hidecost] #costNote{ display:none !important; }
 html[data-wide] .syncrow{ flex:none; flex-direction:column; align-items:flex-end; gap:4px; margin-top:0; }
 html[data-wide] .syncbadge{ flex:none; max-width:240px; }
 
@@ -860,6 +864,7 @@ html[data-wide] .cartcol{
     <div class="syncrow" id="syncRow">
       <span class="syncbadge" id="syncBadge" role="status" aria-live="polite" data-state="idle">내장 단가DB · 2,940개 · 2026-12-21 기준</span>
       <button type="button" class="syncbtn" id="syncBtn">시트 새로고침</button>
+      <button type="button" class="syncbtn" id="costToggle" aria-pressed="true">매입가 숨기기</button>
     </div>
   </div>
   <div class="catchips-wrap" id="catChipsWrap" hidden>
@@ -976,8 +981,8 @@ html[data-wide] .cartcol{
         <div id="sumDiscWrap" hidden><span>전체 할인</span><b id="sumDiscount" class="neg">0% · 0원</b></div>
         <div id="sumAfterWrap" hidden><span>할인 후 공급가</span><b id="sumAfter">0원</b></div>
         <div><span>부가세 10%</span><b id="sumVat">별도</b></div>
-        <div><span>총 매입가</span><b id="sumCost">0원</b></div>
-        <div><span>예상 마진</span><b id="sumMargin">0원</b><em id="sumMarginPct"></em></div>
+        <div class="costcell"><span>총 매입가</span><b id="sumCost">0원</b></div>
+        <div class="costcell"><span>예상 마진</span><b id="sumMargin">0원</b><em id="sumMarginPct"></em></div>
       </div>
       <div class="tot-note" id="costNote"></div>
     </section>
@@ -3406,6 +3411,26 @@ updateSyncUI();
 loadSheetFromCache();
 var syncBtnEl = document.getElementById('syncBtn');
 if(syncBtnEl) syncBtnEl.addEventListener('click', function(){ loadSheet(true); });
+
+/* ================= 매입가 보기/숨기기 ================= */
+var COST_KEY = 'ullim.hide_cost';
+var costToggleEl = document.getElementById('costToggle');
+function applyCostVis(hidden){
+  var root = document.documentElement;
+  if(hidden) root.setAttribute('data-hidecost', ''); else root.removeAttribute('data-hidecost');
+  if(costToggleEl){
+    costToggleEl.textContent = hidden ? '매입가 보기' : '매입가 숨기기';
+    costToggleEl.setAttribute('aria-pressed', hidden ? 'false' : 'true');
+  }
+}
+var costHidden = false;
+try{ costHidden = localStorage.getItem(COST_KEY) === '1'; }catch(e){}
+applyCostVis(costHidden);
+if(costToggleEl) costToggleEl.addEventListener('click', function(){
+  costHidden = !costHidden;
+  try{ localStorage.setItem(COST_KEY, costHidden ? '1' : '0'); }catch(e){}
+  applyCostVis(costHidden);
+});
 loadSheet(false);
 window.addEventListener('focus', function(){
   if(!sheetBusy && (Date.now() - sheetLastOk > 300000)) loadSheet(false);
