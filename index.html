@@ -3340,7 +3340,7 @@ function loadSheet(manual){
     if(btn){ btn.disabled = false; btn.textContent = '시트 새로고침'; }
   }
   function failSheet(){
-    sheetBadge('offline', '시트 연결 안 됨 · 내장 데이터(' + fmt(ITEMS.length) + '개) 사용'.replace('내장 데이터', '내장 데이터'));
+    sheetBadge('offline', '시트 연결 안 됨 · 내장 데이터(' + fmt(ITEMS.length) + '개) 사용');
   }
   window[cbName] = function(resp){
     if(finished) return;
@@ -3376,7 +3376,7 @@ function loadSheet(manual){
     }
     cleanup();
   };
-  var url = 'https://docs.google.com/spreadsheets/d/' + SHEET_ID + '/gviz/tq?tqx=out:json;responseHandler=' + cbName +
+  var url = 'https://docs.google.com/spreadsheets/d/' + SHEET_ID + '/gviz/tq?tqx=out:json;responseHandler:' + cbName +
             '&headers=1&sheet=' + encodeURIComponent('시트1');
   script.src = url;
   script.onerror = function(){ if(!finished){ finished = true; cleanup(); failSheet(); } };
